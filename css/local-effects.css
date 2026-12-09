@@ -206,7 +206,7 @@
 
 .menu-ready .menu-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-lg); }
 .menu-ready .menu-contacts { gap: var(--space-sm) var(--space-md); }
-.menu-ready .menu-contacts a { display: inline-flex; min-block-size: 44px; align-items: center; font-size: .95rem; }
+.menu-ready .menu-contacts a { display: inline-flex; min-block-size: 44px; align-items: center; font-size: var(--fs-ui); }
 .menu-copyright { font: 500 .85rem/1 ui-monospace, Menlo, Consolas, monospace; }
 
 .menu-lock { overflow: hidden; overscroll-behavior: none; }
@@ -235,7 +235,7 @@
 .footer-info > h2 {
   margin: 0;
   max-inline-size: 25ch;
-  line-height: 1.18;
+  line-height: var(--lh-tight);
   overflow-wrap: anywhere;
 }
 .footer-info .footer-links {
