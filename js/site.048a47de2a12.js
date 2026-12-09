@@ -1,3 +1,37 @@
+// Общие переходы страницы и меню ждут завершения CSS-анимации.
+const siteTransition = {
+  find(element, name) {
+    return element.getAnimations().find(animation => animation.animationName === name);
+  },
+  anchor(element) {
+    element.style.setProperty('--page-exit-origin', `${-element.getBoundingClientRect().top}px`);
+  },
+  finish(animation) {
+    if (!animation) return;
+    return new Promise(resolve => {
+      const timeout = setTimeout(resolve, animation.effect.getComputedTiming().endTime + 80);
+      animation.finished.catch(() => {}).then(() => {
+        clearTimeout(timeout);
+        resolve();
+      });
+    });
+  },
+  wait(element, name) {
+    return this.finish(this.find(element, name));
+  },
+  navigate(url, restore) {
+    // Если браузер остался на этой странице, возвращаем ей видимость.
+    const timeout = setTimeout(restore, 1600);
+    window.addEventListener('pagehide', () => clearTimeout(timeout), { once: true });
+    try {
+      location.assign(url.href);
+    } catch {
+      clearTimeout(timeout);
+      restore();
+    }
+  }
+};
+
 // Preserve source navigation and the source's visible desktop/mobile menu.
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href').slice(1);const target=document.getElementById(id);if(target){e.preventDefault();if(a.classList.contains('skip-link'))target.focus({preventScroll:true});target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})}}));
 // Source cursor styling is retained; initialization is independent of Taptop.
@@ -60,21 +94,56 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!document.querySelect
 (()=>{
  const main=document.querySelector('.main');if(!main)return;
  let navigating=false;
- document.addEventListener('click',event=>{
+ function restore() {
+  main.classList.remove('leaving');
+  main.style.removeProperty('--page-exit-origin');
+  navigating=false;
+ }
+ function enter(atScroll=false) {
+  if(atScroll) siteTransition.anchor(main);
+  main.classList.add('page-returning');
+  Promise.resolve(siteTransition.wait(main, 'scaleUp')).then(()=>{
+   main.classList.remove('page-returning');
+   main.style.removeProperty('--page-exit-origin');
+  });
+ }
+ // Снимаем завершённую анимацию, чтобы карточки скроллились без трансформации всей страницы.
+ Promise.resolve(siteTransition.wait(main, 'scaleUp')).then(()=>main.classList.add('page-arrived'));
+ document.addEventListener('click',async event=>{
   const link=event.target.closest?.('a[href]');
   if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
-  const href=link.getAttribute('href');if(!href||href.startsWith('#'))return;
+  const href=link.getAttribute('href');
+  if(!href||href.startsWith('#'))return;
   const url=new URL(link.href,location.href);
-  if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))return;
-  if(url.pathname===location.pathname&&url.search===location.search)return;
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  event.preventDefault();if(navigating)return;navigating=true;
+  const localPage=location.protocol==='file:'&&url.protocol==='file:'&&/\.html$/i.test(url.pathname);
+  const hostedPage=['http:','https:'].includes(url.protocol)&&url.origin===location.origin;
+  if(!localPage&&!hostedPage)return;
+  const pagePath=path=>path.replace(/\/index\.html$/i,'/');
+  const samePage=pagePath(url.pathname)===pagePath(location.pathname)&&url.search===location.search;
+  if(navigating){event.preventDefault();return;}
+  const handled=!document.dispatchEvent(new CustomEvent('site:navigate',{cancelable:true,detail:{link,url,samePage}}));
+  if(handled){event.preventDefault();return;}
+  if(samePage&&!link.classList.contains('person'))return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){
+   if(samePage){event.preventDefault();window.scrollTo({top:0,behavior:'instant'});}
+   return;
+  }
+  event.preventDefault();
+  navigating=true;
+  main.classList.remove('page-returning');
+  siteTransition.anchor(main);
   main.classList.add('leaving');
-  setTimeout(()=>location.assign(url.href),400);
+  await siteTransition.wait(main,'scaleDown');
+  if(!samePage){siteTransition.navigate(url,restore);return;}
+  window.scrollTo({top:0,behavior:'instant'});
+  restore();
+  enter();
  });
  window.addEventListener('pageshow',event=>{
-  navigating=false;main.classList.remove('leaving');
-  if(event.persisted){main.style.animation='none';void main.offsetWidth;main.style.animation=''}
+  restore();
+  if(event.persisted)requestAnimationFrame(()=>{
+   if(!navigating&&!document.documentElement.dataset.menuStage)enter(true);
+  });
  });
 })();
 
@@ -83,25 +152,26 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!document.querySelect
  const videos=[...document.querySelectorAll('video.article-demo')];
  if(!videos.length)return;
  const reduced=matchMedia('(prefers-reduced-motion:reduce)'),visible=new Set(),pending=new WeakSet(),posterReset=new WeakSet();
+ const mayPlay=video=>!document.hidden&&!document.documentElement.classList.contains('menu-lock')&&visible.has(video)&&!reduced.matches;
  function stop(video,poster=false){
   video.pause();
   if(poster&&!posterReset.has(video)){posterReset.add(video);video.load()}
  }
  async function play(video){
-  if(document.hidden||!visible.has(video)||reduced.matches||pending.has(video))return;
+  if(!mayPlay(video)||pending.has(video))return;
   pending.add(video);
-  try{await video.play();posterReset.delete(video);if(document.hidden||!visible.has(video)||reduced.matches)stop(video)}
-  catch{stop(video,true)}finally{pending.delete(video)}
+  try{await video.play();posterReset.delete(video);if(!mayPlay(video))stop(video)}
+  catch{if(mayPlay(video))stop(video,true)}finally{pending.delete(video)}
  }
- function sync(){for(const video of videos)if(reduced.matches)stop(video,true);else if(!document.hidden&&visible.has(video))play(video);else stop(video)}
+ function sync(){for(const video of videos)if(reduced.matches)stop(video,true);else if(mayPlay(video))play(video);else stop(video)}
  const observer=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=.25)visible.add(entry.target);else visible.delete(entry.target)}sync()},{threshold:.25});
  for(const video of videos){
   video.muted=true;video.pause();
-  video.addEventListener('play',()=>{if(document.hidden||!visible.has(video)||reduced.matches)stop(video)});
-  video.addEventListener('click',()=>{if(video.paused)play(video)});
+  video.addEventListener('play',()=>{if(!mayPlay(video))stop(video)});
   observer.observe(video);
  }
  reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
+ document.addEventListener('site:menu-lock',sync);
  if(reduced.matches)sync();
 })();
 
@@ -119,27 +189,30 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!document.querySelect
   if(!solid(x-4,y)||!solid(x+4,y)||!solid(x,y-4)||!solid(x,y+4))
    for(let z=-12;z<16;z+=4)points.push([x-180,y-70,z]);
  }
- // Fit the entire rotation, including glyph size, to the available media width.
+ // Границы фигуры для любого угла вращения вокруг вертикальной оси.
  let extentX=0,extentY=0;
- for(let step=0;step<720;step++){
-  const a=step*Math.PI/360,co=Math.cos(a),si=Math.sin(a);
-  for(const [x,y,z] of points){
-   const depth=-x*si+z*co,p=600/(600-depth);
-   extentX=Math.max(extentX,Math.abs((x*co+z*si)*p));
-   extentY=Math.max(extentY,Math.abs(y*p));
-  }
- }
+ const cloud=points.map(([x,y,z])=>{
+  const radius=Math.hypot(x,z);
+  extentX=Math.max(extentX,radius/Math.sqrt(1-(radius/600)**2));
+  extentY=Math.max(extentY,Math.abs(y)*600/(600-radius));
+  return {x,y,z,screenX:0,depth:0};
+ });
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
  let width=0,height=0,angle=-.35,last=0,frame=0,visible=false;
  function draw(){
   const dpr=Math.min(devicePixelRatio||1,2);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,width,height);
   const scale=Math.min(width/(2*extentX+5),height/(2*extentY+5)),co=Math.cos(angle),si=Math.sin(angle);
-  const cloud=points.map(([x,y,z])=>{const depth=-x*si+z*co;return [x*co+z*si,y,depth]}).sort((a,b)=>a[2]-b[2]);
+  for(const point of cloud){
+   point.screenX=point.x*co+point.z*si;
+   point.depth=-point.x*si+point.z*co;
+  }
+  cloud.sort((a,b)=>a.depth-b.depth);
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=Math.max(3,scale*4.3)+'px monospace';
-  for(const [x,y,z] of cloud){
-   const perspective=600/(600-z),shade=Math.round(45-(z/190)*32);
-   ctx.fillStyle='#7634e2';ctx.globalAlpha=.55+(z+190)/900;
-   ctx.fillText(z>0?'#':'+',width/2+x*scale*perspective,height/2+y*scale*perspective);
+  ctx.fillStyle='#7634e2';
+  for(const {screenX,y,depth} of cloud){
+   const perspective=600/(600-depth);
+   ctx.globalAlpha=.55+(depth+190)/900;
+   ctx.fillText(depth>0?'#':'+',width/2+screenX*scale*perspective,height/2+y*scale*perspective);
   }
  }
  function tick(now){frame=0;if(!visible||document.hidden||reduced.matches)return;if(now-last>=33){angle+=(Math.min(now-last,66)/1000)*.32;last=now;draw()}frame=requestAnimationFrame(tick)}

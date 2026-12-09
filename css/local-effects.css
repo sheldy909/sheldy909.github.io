@@ -1,0 +1,320 @@
+/* Настройки эксперимента. Ширины, отступы и цвета наследуются из сайта. */
+:root {
+  --fx-burger-duration: 500ms;
+  --page-transition-time: 400ms;
+  --fx-card-enter-duration: 560ms;
+  --fx-card-enter-offset: var(--space-md);
+  --fx-fade-duration: 220ms;
+  --fx-top-fade-duration: 440ms;
+  --fx-ease: cubic-bezier(.76, 0, .24, 1);
+  --fx-rise-ease: cubic-bezier(.22, 1, .36, 1);
+  --fx-edge: calc(var(--layout-unit) * 3.75);
+  --fx-menu-control: max(44px, 2.75rem);
+  --fx-header-size: calc(var(--fx-menu-control) + 2 * var(--fx-edge));
+  --fx-menu-surface: var(--color-bg);
+  --fx-header-surface: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  --fx-rule: color-mix(in srgb, var(--color-text) 16%, transparent);
+}
+
+.site-header { display: none; }
+
+@media (max-width: 1199px) {
+  :root { --fx-edge: clamp(1.25rem, 4.2vw, 2.4rem); }
+  .main {
+    --content-width: 100%;
+    padding: var(--fx-edge);
+  }
+  .menu-ready { scroll-padding-block-start: calc(var(--fx-header-size) + var(--space-md)); }
+  .menu-ready .main { padding-block-start: calc(var(--fx-header-size) + var(--space-md)); }
+  .menu-ready .main > .header { display: none; }
+  .menu-ready .site-header {
+    position: fixed;
+    z-index: 100;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--fx-edge);
+    pointer-events: none;
+    font-family: "Onest", Arial, sans-serif;
+  }
+  .menu-ready .site-header::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 calc(-1 * var(--space-md));
+    background: rgb(233 233 233 / 55%);
+    background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    mask-image: linear-gradient(#000 calc(100% - var(--space-md)), transparent);
+  }
+  .site-header .mobile-profile {
+    position: relative;
+    z-index: 4;
+    min-width: 0;
+    pointer-events: auto;
+  }
+  .menu-shell { flex: 0 0 auto; }
+}
+
+:is(.menu-button, .scroll-to-top) {
+  display: grid;
+  place-items: center;
+  inline-size: var(--fx-menu-control);
+  block-size: var(--fx-menu-control);
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border: 1px solid var(--fx-rule);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  background: var(--fx-header-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--color-text);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color var(--fx-fade-duration), border-color var(--fx-fade-duration);
+}
+:is(.menu-button, .scroll-to-top):is(:hover, :focus-visible) {
+  border-color: var(--color-accent);
+  background-color: var(--fx-header-surface);
+  color: var(--color-accent);
+}
+:is(.menu-button, .scroll-to-top):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+.menu-button { position: relative; z-index: 4; }
+.scroll-to-top .scroll-to-top-icon,
+.scroll-to-top:is(:hover, :focus-visible) .scroll-to-top-icon { color: inherit; }
+.menu-icon { position: relative; display: block; inline-size: 1.375rem; block-size: 1.125rem; }
+.menu-icon span {
+  position: absolute;
+  inset: 50% 0 auto;
+  block-size: max(1px, .075rem);
+  border-radius: 100px;
+  background: currentColor;
+  transition: transform var(--fx-burger-duration) var(--fx-ease);
+}
+.menu-icon span:first-child { transform: translateY(-.24rem); }
+.menu-icon span:last-child { transform: translateY(.16rem); }
+.menu-button[aria-expanded="true"] .menu-icon span:first-child { transform: translateY(-.04rem) rotate(45deg); }
+.menu-button[aria-expanded="true"] .menu-icon span:last-child { transform: translateY(-.04rem) rotate(-45deg); }
+
+/* Оригинальная навигация остаётся в потоке и доступна без JS. */
+.menu-navigation, .menu-contacts { display: flex; gap: .45rem 1rem; flex-wrap: wrap; }
+.menu-navigation a, .menu-contacts a { color: var(--color-text); }
+.menu-navigation a[aria-current], .menu-navigation a:hover, .menu-contacts a:hover { color: var(--color-accent); }
+.menu-index, .menu-link-arrow, .menu-bottom { display: none; }
+.menu-ready .menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--fx-menu-surface);
+  color: var(--color-text);
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: center top;
+}
+
+.menu-ready .menu-overlay:is([data-open], [data-closing]) { visibility: visible; }
+.menu-ready .menu-overlay[data-open] {
+  pointer-events: auto;
+  animation: scaleUp var(--page-transition-time) var(--fx-ease) both;
+}
+.menu-ready .menu-overlay[data-closing] {
+  animation: scaleDown var(--page-transition-time) var(--fx-ease) both;
+}
+
+/* Страница и меню сменяют друг друга, пока фиксированная кнопка остаётся на месте. */
+.main.leaving,
+[data-menu-stage="page-out"] .main,
+[data-menu-stage="page-in"] .main {
+  transform-origin: center var(--page-exit-origin, 0px);
+}
+[data-menu-stage="page-out"] .main:not(.leaving) {
+  animation: scaleDown var(--page-transition-time) var(--fx-ease) both;
+}
+:is([data-menu-stage="menu-in"], [data-menu-stage="menu-out"]) .main {
+  visibility: hidden;
+  animation: none;
+}
+[data-menu-stage="page-in"] .main:not(.leaving) {
+  animation: scaleUp var(--page-transition-time) var(--fx-ease) both;
+}
+
+.menu-ready .menu-overlay-inner {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-xl);
+  min-block-size: 100%;
+  inline-size: calc(100% - 2 * var(--fx-edge));
+  margin-inline: auto;
+  padding-block: calc(var(--fx-header-size) + var(--space-md)) var(--space-lg);
+}
+
+.menu-ready .menu-navigation { display: grid; align-self: center; gap: 0; }
+
+.menu-ready .menu-link {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: 3ch minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  min-block-size: 44px;
+  padding-block: clamp(.45rem, 1.35vh, 1rem);
+  border-block-start: 1px solid var(--fx-rule);
+  color: var(--color-text);
+  transition: opacity var(--fx-fade-duration), color var(--fx-fade-duration);
+}
+
+.menu-ready .menu-link:last-child { border-block-end: 1px solid var(--fx-rule); }
+.menu-ready .menu-index, .menu-ready .menu-link-arrow {
+  display: block;
+  color: var(--color-text);
+  font: 500 clamp(.65rem, 1vw, .9rem)/1 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.menu-ready .menu-link-arrow { transition: transform var(--fx-fade-duration); }
+.menu-ready .menu-word-mask { display: block; overflow: hidden; }
+.menu-ready .menu-word {
+  display: block;
+  width: fit-content;
+  padding-block-end: .1em;
+  font-size: clamp(1.75rem, 6.1vmin, 5.6rem);
+  font-weight: 500;
+  letter-spacing: -.045em;
+  line-height: 1.06;
+}
+
+.menu-ready .menu-link[aria-current] { color: var(--color-accent); }
+.menu-ready .menu-link:is(:hover, :focus-visible) .menu-word {
+  text-decoration: underline;
+  text-decoration-thickness: .035em;
+  text-underline-offset: .095em;
+}
+.menu-ready .menu-link:is(:hover, :focus-visible) .menu-link-arrow { transform: translate(.18em, -.18em); }
+.menu-ready .menu-link:focus-visible { outline-offset: -.2rem; }
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-ready .menu-navigation:hover .menu-link:not(:hover) { opacity: .77; }
+}
+
+.menu-ready .menu-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-lg); }
+.menu-ready .menu-contacts { gap: var(--space-sm) var(--space-md); }
+.menu-ready .menu-contacts a { display: inline-flex; min-block-size: 44px; align-items: center; font-size: .95rem; }
+.menu-copyright { font: 500 .85rem/1 ui-monospace, Menlo, Consolas, monospace; }
+
+.menu-lock { overflow: hidden; overscroll-behavior: none; }
+.menu-lock body {
+  position: fixed;
+  inset: var(--menu-lock-top) var(--menu-lock-gap) auto 0;
+}
+.menu-lock .site-header, .menu-lock .menu-overlay { inset-inline-end: var(--menu-lock-gap); }
+.menu-lock .portfolio-scrollbar { visibility: hidden; }
+
+/* Футер занимает всю доступную ширину внутри боковых полей страницы. */
+.main > .footer {
+  inline-size: 100%;
+  padding: 0;
+  margin-block-start: calc(var(--space-section) + var(--space-md));
+  gap: var(--space-lg);
+  background: transparent;
+  border-radius: 0;
+}
+.footer-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-md) var(--space-xl);
+}
+.footer-info > h2 {
+  margin: 0;
+  max-inline-size: 25ch;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.footer-info .footer-links {
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-sm);
+}
+.footer-info .footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+.footer-meta {
+  display: grid;
+  align-self: end;
+  justify-items: end;
+  gap: var(--space-md);
+}
+.footer-meta .txt { font-size: var(--fs-caption); }
+.footer-top-slot .scroll-to-top { margin: 0; }
+.footer-top-slot[data-top-enhanced] .scroll-to-top {
+  visibility: hidden;
+}
+.scroll-to-top--floating {
+  position: fixed;
+  z-index: 11;
+  inset-inline-end: var(--fx-edge);
+  inset-block-end: max(var(--fx-edge), env(safe-area-inset-bottom));
+  margin: 0;
+  transform: translateY(var(--top-dock-shift, 0px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--fx-top-fade-duration) var(--fx-rise-ease),
+    visibility 0s linear var(--fx-top-fade-duration),
+    color var(--fx-fade-duration), border-color var(--fx-fade-duration);
+}
+.scroll-to-top--floating[hidden] { display: none; }
+.scroll-to-top--floating.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .scroll-to-top--floating {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+/* Движение применяется к карточкам в существующей сетке. */
+[data-card-motion] > .collection__item[data-entering] {
+  animation: card-enter var(--fx-card-enter-duration) var(--fx-rise-ease) both;
+}
+@keyframes card-enter {
+  from { opacity: .68; transform: translateY(var(--fx-card-enter-offset)) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 767px) {
+  .menu-ready .menu-word { font-size: clamp(1.7rem, 7.5vw, 3.2rem); }
+  .footer-info {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-md);
+  }
+  .footer-info > h2 { grid-column: 1; max-inline-size: none; }
+  .footer-info > .footer-info .footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+.footer-meta { grid-area: 1 / 2 / span 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-ready .menu-overlay:is([data-open], [data-closing]),
+  [data-menu-stage] .main:not(.leaving) { animation: none; }
+  .menu-icon span, .menu-link-arrow, .menu-link, .menu-button { transition: none; }
+  .scroll-to-top--floating { transition: none; }
+  [data-card-motion] > .collection__item[data-entering] { animation: none; }
+}
