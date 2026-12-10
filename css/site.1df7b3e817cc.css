@@ -53,7 +53,7 @@ a:hover{text-decoration:none;}
   gap:var(--card-grid-gap);
   --card-grid-gap:var(--space-md);
   --card-border:color-mix(in srgb,var(--color-divider) 45%,var(--color-surface));
-  --card-text-hover:#ededed;
+  --card-text-hover:color-mix(in srgb,var(--color-bg) 75%,var(--color-surface));
 }
 .card,.card-useful{
   width:100%;
@@ -73,7 +73,6 @@ a:hover{text-decoration:none;}
   padding:var(--space-lg);
   text-align:left;
   background-color:var(--color-surface);
-  transition:background-color .2s ease;
 }
 .body-h{width: 100%;height: auto;display: flex;flex-direction: column;}
 .footer{width: 100%;display: flex;flex-direction: column;height: auto;justify-content: flex-end;background-color: var(--color-surface);margin-top: calc(var(--layout-unit) * 3.75);padding:var(--space-lg);gap:var(--space-md);border-radius:var(--radius);}
@@ -372,7 +371,6 @@ a.link-back.detail-back::after{inset-inline:0;}
 .main>.detail-layout:has(>.detail-more)>*+*{margin-top:var(--space-lg);}
 .main>.detail-layout>.detail-more:last-child{margin-top:var(--space-xl);}
 @media(prefers-reduced-motion:reduce){
-  .card-text,.card-text-useful{transition:none;}
   :is(.card,.card-useful):is(:hover,:focus-visible) :is(.card-image,.card-image-useful) .image__img{transform:none;}
 }
 
