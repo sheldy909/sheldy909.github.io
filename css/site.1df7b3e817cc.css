@@ -53,7 +53,7 @@ a:hover{text-decoration:none;}
   gap:var(--card-grid-gap);
   --card-grid-gap:var(--space-md);
   --card-border:color-mix(in srgb,var(--color-divider) 45%,var(--color-surface));
-  --card-text-hover:color-mix(in srgb,var(--color-bg) 75%,var(--color-surface));
+  --card-text-hover:#ededed;
 }
 .card,.card-useful{
   width:100%;
