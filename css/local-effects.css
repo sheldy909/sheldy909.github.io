@@ -206,7 +206,7 @@
 
 .menu-ready .menu-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-lg); }
 .menu-ready .menu-contacts { gap: var(--space-sm) var(--space-md); }
-.menu-ready .menu-contacts a { display: inline-flex; min-block-size: 44px; align-items: center; font-size: var(--fs-ui); }
+.menu-ready .menu-contacts a { display: inline-flex; min-block-size: 44px; align-items: center; font-size: .95rem; }
 .menu-copyright { font: 500 .85rem/1 ui-monospace, Menlo, Consolas, monospace; }
 
 .menu-lock { overflow: hidden; overscroll-behavior: none; }
@@ -235,7 +235,7 @@
 .footer-info > h2 {
   margin: 0;
   max-inline-size: 25ch;
-  line-height: var(--lh-tight);
+  line-height: 1.18;
   overflow-wrap: anywhere;
 }
 .footer-info .footer-links {
@@ -256,16 +256,19 @@
 }
 .footer-meta .txt { font-size: var(--fs-caption); }
 .footer-top-slot .scroll-to-top { margin: 0; }
-.footer-top-slot[data-top-enhanced] .scroll-to-top {
-  visibility: hidden;
+.footer-top-slot {
+  inline-size: var(--fx-menu-control);
+  block-size: var(--fx-menu-control);
 }
-.scroll-to-top--floating {
-  position: fixed;
+.scroll-to-top[hidden] { display: none; }
+.main > .scroll-to-top--floating {
+  position: sticky;
   z-index: 11;
-  inset-inline-end: var(--fx-edge);
+  align-self: flex-end;
+  flex: none;
   inset-block-end: max(var(--fx-edge), env(safe-area-inset-bottom));
-  margin: 0;
-  transform: translateY(var(--top-dock-shift, 0px));
+  /* Занимаем зарезервированное место над годом без увеличения высоты страницы. */
+  margin-block: calc(-1 * var(--fx-menu-control) - var(--dock-gap)) var(--dock-gap);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -273,8 +276,8 @@
     visibility 0s linear var(--fx-top-fade-duration),
     color var(--fx-fade-duration), border-color var(--fx-fade-duration);
 }
-.scroll-to-top--floating[hidden] { display: none; }
-.scroll-to-top--floating.is-visible {
+
+.main > .scroll-to-top--floating.is-visible {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -315,6 +318,6 @@ html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .scroll-to-top--floa
   .menu-ready .menu-overlay:is([data-open], [data-closing]),
   [data-menu-stage] .main:not(.leaving) { animation: none; }
   .menu-icon span, .menu-link-arrow, .menu-link, .menu-button { transition: none; }
-  .scroll-to-top--floating { transition: none; }
+  .main > .scroll-to-top--floating { transition: none; }
   [data-card-motion] > .collection__item[data-entering] { animation: none; }
 }

@@ -1,3 +1,10 @@
+// Старые закладки открываются с чистым адресом, включая параметры и якорь.
+if (/^https?:$/.test(location.protocol) && location.pathname.endsWith('/index.html')) {
+  const clean = new URL(location.href);
+  clean.pathname = clean.pathname.replace(/index\.html$/, '');
+  history.replaceState(history.state, '', clean);
+}
+
 'use strict';
 
 const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -45,7 +52,7 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     root.classList.add('menu-lock');
     document.dispatchEvent(new Event('site:menu-lock'));
     const background = document.querySelectorAll(
-      '.main-wrapper, .skip-link, .portfolio-scrollbar, .scroll-to-top--floating'
+      '.main-wrapper, .skip-link, .portfolio-scrollbar'
     );
     for (const element of background) {
       if (element.inert) continue;
@@ -185,49 +192,35 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   });
 })();
 
-/* На коротких страницах видна ссылка в футере, на длинных она закреплена при прокрутке. */
+/* Одна стрелка. Браузер сам останавливает её на уровне места в футере. */
 (() => {
   const root = document.documentElement;
   const slot = document.querySelector('.footer-top-slot');
-  const docked = slot?.querySelector('.scroll-to-top');
-  if (!docked) return;
-
-  const floating = docked.cloneNode(true);
-  floating.classList.add('scroll-to-top--floating');
-  floating.inert = true;
-  document.body.append(floating);
+  const button = slot?.querySelector('.scroll-to-top');
+  if (!button) return;
+  const main = slot.closest('.main');
+  const footer = slot.closest('.footer');
   let frame = 0;
   let visible = false;
-  let shift = 0;
 
   function update() {
     frame = 0;
     if (root.classList.contains('menu-lock')) return;
-    const scrollY = window.scrollY;
-    const height = window.innerHeight;
-    const showAfter = Math.ceil(height * 1.25);
-    const shortPage = root.scrollHeight - root.clientHeight < showAfter;
-    const active = document.activeElement;
-    slot.toggleAttribute('data-top-enhanced', !shortPage);
-    floating.hidden = shortPage;
-
-    // Разные пороги появления и скрытия исключают мигание при небольших движениях.
-    const shouldShow = !shortPage && (visible ? scrollY > height * 1.05 : scrollY >= showAfter);
-    if (!shortPage && (visible || shouldShow)) {
-      const restingBottom = floating.getBoundingClientRect().bottom - shift;
-      const nextShift = Math.min(0, slot.getBoundingClientRect().bottom - restingBottom);
-      if (shift !== nextShift) {
-        floating.style.setProperty('--top-dock-shift', `${nextShift}px`);
-        shift = nextShift;
-      }
-    }
-    if (visible !== shouldShow) {
-      visible = shouldShow;
-      floating.inert = !visible;
-      floating.classList.toggle('is-visible', visible);
-    }
-    if (shortPage && active === floating) docked.focus({ preventScroll: true });
-    if (shouldShow && active === docked) floating.focus({ preventScroll: true });
+    const height = root.clientHeight;
+    const travel = root.scrollHeight - height;
+    const long = travel >= height * 1.25;
+    const usable = travel >= height * 0.6;
+    // В Safari при оттягивании scrollY может превышать предел документа.
+    const y = Math.max(0, Math.min(window.scrollY, travel));
+    const gap = slot.parentElement.offsetHeight - slot.offsetHeight;
+    const floating = long && travel - y > gap;
+    const parent = floating ? main : slot;
+    if (button.parentElement !== parent) parent.append(button);
+    if (floating) button.style.setProperty('--dock-gap', gap + 'px');
+    button.classList.toggle('scroll-to-top--floating', floating);
+    visible = usable && (!floating || y >= height * (visible ? 1.05 : 1.25));
+    button.inert = !visible;
+    button.hidden = !usable;
   }
 
   function schedule() {
@@ -241,13 +234,18 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     window.scrollTo({ top: 0, behavior: localMotion.matches ? 'instant' : 'smooth' });
   }
 
-  floating.addEventListener('click', goToTop);
-  docked.addEventListener('click', goToTop, { capture: true });
+  button.addEventListener('click', goToTop, { capture: true });
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
   window.addEventListener('pageshow', schedule);
   window.visualViewport?.addEventListener('resize', schedule);
-  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.querySelector('.main'));
+  document.addEventListener('site:menu-lock', schedule);
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(schedule);
+    observer.observe(main);
+    observer.observe(footer);
+    observer.observe(slot.parentElement);
+  }
   update();
 })();
 
