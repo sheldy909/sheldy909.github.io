@@ -11,6 +11,7 @@
   --fx-rise-ease: cubic-bezier(.22, 1, .36, 1);
   --fx-edge: calc(var(--layout-unit) * 3.75);
   --fx-menu-control: max(44px, 2.75rem);
+  --fx-glass-filter: blur(20px) saturate(145%);
   --fx-header-size: calc(var(--fx-menu-control) + 2 * var(--fx-edge));
   --fx-menu-surface: var(--color-bg);
   --fx-header-surface: color-mix(in srgb, var(--color-surface) 78%, transparent);
@@ -40,27 +41,29 @@
     pointer-events: none;
     font-family: "Onest", Arial, sans-serif;
   }
-  .menu-ready .site-header::before,
+  /* Размытие под шапкой отделено от слоя с кнопками и меню. */
+  .menu-ready body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    block-size: calc(var(--fx-header-size) + var(--space-md));
+    -webkit-mask-image: linear-gradient(#000 72%, transparent);
+    mask-image: linear-gradient(#000 72%, transparent);
+    z-index: 99;
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--fx-glass-filter);
+    backdrop-filter: var(--fx-glass-filter);
+  }
   .menu-ready .site-header::after {
     content: "";
     position: absolute;
     z-index: 3;
     inset: 0 0 calc(-1 * var(--space-md));
     pointer-events: none;
-  }
-  /* Отдельная подложка сохраняет контраст при упругой прокрутке в Safari. */
-  .menu-ready .site-header::after {
-    /* Под именем и аватаром фон сплошной даже при отключении фильтра. */
-    background: linear-gradient(to bottom,
-      var(--color-bg) calc(100% - var(--space-md) - var(--fx-edge) + 2px),
-      rgb(233 233 233 / 55%) calc(100% - var(--space-md)), transparent);
-  }
-  .menu-ready .site-header::before {
-    transform: translateZ(0);
-    -webkit-mask-image: linear-gradient(#000 calc(100% - var(--space-md)), transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    mask-image: linear-gradient(#000 calc(100% - var(--space-md)), transparent);
+    background:
+      radial-gradient(ellipse 12rem 75% at 7rem 42%, rgb(233 233 233 / 84%) 45%, transparent),
+      linear-gradient(to bottom, rgb(233 233 233 / 72%), rgb(233 233 233 / 50%) 72%,
+        rgb(255 255 255 / 28%) 85%, transparent);
   }
   .site-header .mobile-profile {
     position: relative;
