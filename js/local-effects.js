@@ -219,6 +219,7 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (floating) button.style.setProperty('--dock-gap', gap + 'px');
     button.classList.toggle('scroll-to-top--floating', floating);
     visible = usable && (!floating || y >= height * (visible ? 1.05 : 1.25));
+    button.classList.toggle('is-visible', visible);
     button.inert = !visible;
     button.hidden = !usable;
   }
