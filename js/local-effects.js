@@ -198,6 +198,7 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const slot = document.querySelector('.footer-top-slot');
   const button = slot?.querySelector('.scroll-to-top');
   if (!button) return;
+  button.setAttribute('data-enhanced', '');
   const main = slot.closest('.main');
   const footer = slot.closest('.footer');
   let frame = 0;
@@ -208,17 +209,18 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (root.classList.contains('menu-lock')) return;
     const height = root.clientHeight;
     const travel = root.scrollHeight - height;
-    const long = travel >= height * 1.25;
     const usable = travel >= height * 0.6;
-    // В Safari при оттягивании scrollY может превышать предел документа.
-    const y = Math.max(0, Math.min(window.scrollY, travel));
     const gap = slot.parentElement.offsetHeight - slot.offsetHeight;
-    const floating = long && travel - y > gap;
+    // Положение меняет только CSS. Свайп до конца не прерывает переход opacity.
+    const y = Math.max(0, Math.min(window.scrollY, travel));
+    const floating = travel >= height * 1.25;
     const parent = floating ? main : slot;
     if (button.parentElement !== parent) parent.append(button);
     if (floating) button.style.setProperty('--dock-gap', gap + 'px');
     button.classList.toggle('scroll-to-top--floating', floating);
-    visible = usable && (!floating || y >= height * (visible ? 1.05 : 1.25));
+    const trigger = Math.min(travel - gap, height * (visible ? 1.05 : 1.25));
+    const inView = slot.getBoundingClientRect().top < height;
+    visible = usable && (floating ? y >= trigger : inView);
     button.classList.toggle('is-visible', visible);
     button.inert = !visible;
     button.hidden = !usable;
@@ -248,6 +250,7 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     observer.observe(slot.parentElement);
   }
   update();
+  requestAnimationFrame(() => requestAnimationFrame(() => button.setAttribute("data-fade", "")));
 })();
 
 /* Карточки первого экрана появляются вместе со страницей. Остальные — при прокрутке. */

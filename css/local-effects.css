@@ -39,13 +39,21 @@
     pointer-events: none;
     font-family: "Onest", Arial, sans-serif;
   }
-  .menu-ready .site-header::before {
+  .menu-ready .site-header::before,
+  .menu-ready .site-header::after {
     content: "";
     position: absolute;
     z-index: 3;
     inset: 0 0 calc(-1 * var(--space-md));
-    background: rgb(233 233 233 / 55%);
-    background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+    pointer-events: none;
+  }
+  /* Отдельная подложка сохраняет контраст при упругой прокрутке в Safari. */
+  .menu-ready .site-header::after {
+    background: linear-gradient(to bottom, rgb(233 233 233 / 55%) calc(100% - var(--space-md)), transparent);
+  }
+  .menu-ready .site-header::before {
+    transform: translateZ(0);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - var(--space-md)), transparent);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     mask-image: linear-gradient(#000 calc(100% - var(--space-md)), transparent);
@@ -269,19 +277,26 @@
   inset-block-end: max(var(--fx-edge), env(safe-area-inset-bottom));
   /* Занимаем зарезервированное место над годом без увеличения высоты страницы. */
   margin-block: calc(-1 * var(--fx-menu-control) - var(--dock-gap)) var(--dock-gap);
+}
+.main .scroll-to-top[data-enhanced] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transition: none;
+}
+.main .scroll-to-top[data-fade] {
   transition: opacity var(--fx-top-fade-duration) var(--fx-rise-ease),
     visibility 0s linear var(--fx-top-fade-duration),
     color var(--fx-fade-duration), border-color var(--fx-fade-duration);
 }
 
-.main > .scroll-to-top--floating.is-visible {
+.main .scroll-to-top[data-enhanced].is-visible {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition-delay: 0s;
+  transition-duration: 560ms, 0s, var(--fx-fade-duration), var(--fx-fade-duration);
+  transition-timing-function: ease-in-out, linear, ease, ease;
 }
 html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .scroll-to-top--floating {
   visibility: hidden;
@@ -318,6 +333,7 @@ html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .scroll-to-top--floa
   .menu-ready .menu-overlay:is([data-open], [data-closing]),
   [data-menu-stage] .main:not(.leaving) { animation: none; }
   .menu-icon span, .menu-link-arrow, .menu-link, .menu-button { transition: none; }
-  .main > .scroll-to-top--floating { transition: none; }
+  .main .scroll-to-top[data-enhanced],
+  .main .scroll-to-top[data-enhanced].is-visible { transition: none; }
   [data-card-motion] > .collection__item[data-entering] { animation: none; }
 }
