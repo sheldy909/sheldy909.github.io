@@ -198,36 +198,37 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const slot = document.querySelector('.footer-top-slot');
   const button = slot?.querySelector('.scroll-to-top');
   if (!button) return;
-  button.setAttribute('data-enhanced', '');
   const main = slot.closest('.main');
-  const footer = slot.closest('.footer');
-  let frame = 0;
-  let visible = false;
+  // При сворачивании панели Safari кнопка остаётся в том же контейнере.
+  button.inert = true;
+  main.append(button);
+  let showAt = Infinity;
+  let hideAt = Infinity;
 
-  function update() {
-    frame = 0;
+  function updateVisibility() {
+    const threshold = button.inert ? showAt : hideAt;
+    const visible = window.scrollY >= threshold;
+    if (visible === !button.inert) return;
+    button.inert = !visible;
+    button.classList.toggle('is-visible', visible);
+  }
+
+  function measure() {
     if (root.classList.contains('menu-lock')) return;
     const height = root.clientHeight;
     const travel = root.scrollHeight - height;
-    const usable = travel >= height * 0.6;
     const gap = slot.parentElement.offsetHeight - slot.offsetHeight;
-    // Положение меняет только CSS. Свайп до конца не прерывает переход opacity.
-    const y = Math.max(0, Math.min(window.scrollY, travel));
     const floating = travel >= height * 1.25;
-    const parent = floating ? main : slot;
-    if (button.parentElement !== parent) parent.append(button);
-    if (floating) button.style.setProperty('--dock-gap', gap + 'px');
-    button.classList.toggle('scroll-to-top--floating', floating);
-    const trigger = Math.min(travel - gap, height * (visible ? 1.05 : 1.25));
-    const inView = slot.getBoundingClientRect().top < height;
-    visible = usable && (floating ? y >= trigger : inView);
-    button.classList.toggle('is-visible', visible);
-    button.inert = !visible;
-    button.hidden = !usable;
-  }
 
-  function schedule() {
-    if (!frame) frame = requestAnimationFrame(update);
+    // На средней странице стрелка проявляется при входе в кадр над годом.
+    const footerStart = travel - slot.parentElement.offsetHeight - parseFloat(getComputedStyle(main).paddingBottom);
+    showAt = floating ? Math.min(travel - gap, height * 1.25) : footerStart;
+    if (travel < height * 0.6) showAt = Infinity;
+    hideAt = floating ? height * 1.05 : showAt;
+
+    button.style.setProperty('--dock-gap', gap + 'px');
+    button.classList.toggle('scroll-to-top--floating', floating);
+    updateVisibility();
   }
 
   function goToTop(event) {
@@ -238,19 +239,16 @@ const localMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   }
 
   button.addEventListener('click', goToTop, { capture: true });
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule);
-  window.addEventListener('pageshow', schedule);
-  window.visualViewport?.addEventListener('resize', schedule);
-  document.addEventListener('site:menu-lock', schedule);
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+  window.addEventListener('resize', measure);
+  window.addEventListener('pageshow', measure);
+  document.addEventListener('site:menu-lock', measure);
   if ('ResizeObserver' in window) {
-    const observer = new ResizeObserver(schedule);
+    const observer = new ResizeObserver(measure);
     observer.observe(main);
-    observer.observe(footer);
     observer.observe(slot.parentElement);
   }
-  update();
-  requestAnimationFrame(() => requestAnimationFrame(() => button.setAttribute("data-fade", "")));
+  measure();
 })();
 
 /* Карточки первого экрана появляются вместе со страницей. Остальные — при прокрутке. */

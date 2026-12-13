@@ -6,6 +6,7 @@
   --fx-card-enter-offset: var(--space-md);
   --fx-fade-duration: 220ms;
   --fx-top-fade-duration: 440ms;
+  --fx-top-show-duration: 680ms;
   --fx-ease: cubic-bezier(.76, 0, .24, 1);
   --fx-rise-ease: cubic-bezier(.22, 1, .36, 1);
   --fx-edge: calc(var(--layout-unit) * 3.75);
@@ -49,7 +50,10 @@
   }
   /* Отдельная подложка сохраняет контраст при упругой прокрутке в Safari. */
   .menu-ready .site-header::after {
-    background: linear-gradient(to bottom, rgb(233 233 233 / 55%) calc(100% - var(--space-md)), transparent);
+    /* Под именем и аватаром фон сплошной даже при отключении фильтра. */
+    background: linear-gradient(to bottom,
+      var(--color-bg) calc(100% - var(--space-md) - var(--fx-edge) + 2px),
+      rgb(233 233 233 / 55%) calc(100% - var(--space-md)), transparent);
   }
   .menu-ready .site-header::before {
     transform: translateZ(0);
@@ -268,37 +272,39 @@
   inline-size: var(--fx-menu-control);
   block-size: var(--fx-menu-control);
 }
-.scroll-to-top[hidden] { display: none; }
 .main > .scroll-to-top--floating {
   position: sticky;
+  inset-block-end: max(var(--fx-edge), env(safe-area-inset-bottom));
+}
+.main > .scroll-to-top {
   z-index: 11;
   align-self: flex-end;
   flex: none;
-  inset-block-end: max(var(--fx-edge), env(safe-area-inset-bottom));
   /* Занимаем зарезервированное место над годом без увеличения высоты страницы. */
   margin-block: calc(-1 * var(--fx-menu-control) - var(--dock-gap)) var(--dock-gap);
-}
-.main .scroll-to-top[data-enhanced] {
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
-  transition: none;
-}
-.main .scroll-to-top[data-fade] {
   transition: opacity var(--fx-top-fade-duration) var(--fx-rise-ease),
-    visibility 0s linear var(--fx-top-fade-duration),
     color var(--fx-fade-duration), border-color var(--fx-fade-duration);
 }
-
-.main .scroll-to-top[data-enhanced].is-visible {
+.main > .scroll-to-top.is-visible {
   opacity: 1;
-  visibility: visible;
   pointer-events: auto;
-  transition-delay: 0s;
-  transition-duration: 560ms, 0s, var(--fx-fade-duration), var(--fx-fade-duration);
-  transition-timing-function: ease-in-out, linear, ease, ease;
+  transition-property: color, border-color;
+  animation: show-top var(--fx-top-show-duration) ease-in-out;
 }
-html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .scroll-to-top--floating {
+@keyframes show-top {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (max-width: 1199px) {
+  .main > .scroll-to-top {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--color-surface);
+  }
+}
+html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .main > .scroll-to-top {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -321,19 +327,14 @@ html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .scroll-to-top--floa
     column-gap: var(--space-md);
   }
   .footer-info > h2 { grid-column: 1; max-inline-size: none; }
-  .footer-info > .footer-info .footer-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 24px;
-}
-.footer-meta { grid-area: 1 / 2 / span 2; }
+  .footer-meta { grid-area: 1 / 2 / span 2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .menu-ready .menu-overlay:is([data-open], [data-closing]),
   [data-menu-stage] .main:not(.leaving) { animation: none; }
   .menu-icon span, .menu-link-arrow, .menu-link, .menu-button { transition: none; }
-  .main .scroll-to-top[data-enhanced],
-  .main .scroll-to-top[data-enhanced].is-visible { transition: none; }
+  .main > .scroll-to-top,
+  .main > .scroll-to-top.is-visible { transition: none; animation: none; }
   [data-card-motion] > .collection__item[data-entering] { animation: none; }
 }
