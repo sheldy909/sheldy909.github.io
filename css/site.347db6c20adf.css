@@ -50,11 +50,11 @@ a:hover{text-decoration:none;}
 .body-gallery{width: 100%;display: flex;flex-direction: column;}
 .txt{font-weight: 400;font-family:"Onest",Arial,sans-serif;color: var(--color-text);text-decoration: none;}
 /* Общие размеры карточек, отдельные поверхности превью и подписи. */
+.main{--card-grid-gap:var(--space-md);}
 .gallery,.gallery-useful{
   display:grid;
   width:100%;
   gap:var(--card-grid-gap);
-  --card-grid-gap:var(--space-md);
   --card-border:color-mix(in srgb,var(--color-divider) 45%,var(--color-surface));
   --card-text-hover:color-mix(in srgb,var(--color-bg) 75%,var(--color-surface));
 }
@@ -238,9 +238,6 @@ img.emoji,.case img.emoji{display:inline-block;width:1.1em;height:1.1em;max-widt
   .card:hover .card-image .image__img{transform:scale(1.2);}
   .card-useful:hover .card-image-useful .image__img{transform:scale(1.16);}
 }
-.scroll-to-top{transition:background-color .2s ease,color .2s ease;}
-.scroll-to-top:is(:hover,:focus-visible){background-color:var(--color-accent);color:#fff;}
-.scroll-to-top:is(:hover,:focus-visible) .scroll-to-top-icon{color:#fff;}
 :focus-visible{outline:0.125rem solid var(--color-accent);outline-offset:0.25rem;}
 .site-navigation a,.site-navigation a:visited{color:var(--color-text);}
 .site-navigation a[aria-current],.site-navigation a:hover,.site-navigation a:focus-visible{color:var(--color-accent);}

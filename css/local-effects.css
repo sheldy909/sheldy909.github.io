@@ -87,18 +87,21 @@
   pointer-events: auto;
   transition: color var(--fx-fade-duration), border-color var(--fx-fade-duration);
 }
-:is(.menu-button, .scroll-to-top):is(:hover, :focus-visible) {
-  border-color: var(--color-accent);
-  background-color: var(--fx-header-surface);
-  color: var(--color-accent);
+/* На сенсорных экранах браузер может удерживать :hover после касания. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.menu-button, .scroll-to-top):hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
 }
 :is(.menu-button, .scroll-to-top):focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
 .menu-button { position: relative; z-index: 4; }
-.scroll-to-top .scroll-to-top-icon,
-.scroll-to-top:is(:hover, :focus-visible) .scroll-to-top-icon { color: inherit; }
+.scroll-to-top .scroll-to-top-icon { color: inherit; }
 .menu-icon { position: relative; display: block; inline-size: 1.375rem; block-size: 1.125rem; }
 .menu-icon span {
   position: absolute;
@@ -237,11 +240,13 @@
 }
 .footer-info {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  /* Ссылки начинаются на одной вертикали со второй колонкой карточек. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
-  gap: var(--space-md) var(--space-xl);
+  gap: var(--space-md) var(--card-grid-gap);
 }
 .footer-info > h2 {
+  grid-column: span 2;
   margin: 0;
   max-inline-size: 25ch;
   line-height: 1.18;
@@ -319,10 +324,7 @@ html:is(.menu-lock, [data-menu-stage], :has(.main.leaving)) .main > .scroll-to-t
 
 @media (max-width: 767px) {
   .menu-ready .menu-word { font-size: clamp(1.7rem, 7.5vw, 3.2rem); }
-  .footer-info {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-md);
-  }
+  .footer-info { grid-template-columns: minmax(0, 1fr) auto; }
   .footer-info > h2 { grid-column: 1; max-inline-size: none; }
   .footer-meta { grid-area: 1 / 2 / span 2; }
 }
